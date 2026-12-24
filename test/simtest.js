@@ -1,0 +1,10 @@
+const S = require('../src/sim.js');
+const tl = S.buildTimeline();
+const {F, STRIDE, data, n, hz, ev} = tl;
+console.log('events', JSON.stringify(Object.fromEntries(Object.entries(ev).map(([k,v])=>[k, +v.toFixed(3)]))));
+console.log('frames', n, 'duration', tl.duration.toFixed(2));
+const row = i => { const o=i*STRIDE; return {t:(i/hz).toFixed(2), x:data[o+F.CG].toFixed(2), y:data[o+F.CG+1].toFixed(2), z:data[o+F.CG+2].toFixed(3), vy:data[o+F.VEL+1].toFixed(2), g:data[o+F.G].toFixed(2), roll:data[o+F.ROLL].toFixed(1), ph:data[o+F.PHASE], tank:data[o+F.TANK].toFixed(0), susp:[0,2].map(k=>data[o+F.SUSP+k].toFixed(3)).join('/'), fov:(data[o+F.CAM+2]*180/Math.PI).toFixed(2), thr: Array.from({length:16},(_,k)=>Math.round(data[o+F.THR+k]*9)).join('')}; };
+const from = +(process.argv[2]||0), to = +(process.argv[3]||tl.duration);
+for (let t=from; t<to; t+=0.25) console.log(JSON.stringify(row(Math.round(t*hz))));
+let maxG=0, nan=0; for(let i=0;i<n*STRIDE;i++){ if(!Number.isFinite(data[i])) nan++; } for(let i=0;i<n;i++) maxG=Math.max(maxG,data[i*STRIDE+F.G]);
+console.log('maxG',maxG.toFixed(2),'nonfinite',nan);

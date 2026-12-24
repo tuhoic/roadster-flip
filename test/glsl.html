@@ -1,0 +1,36 @@
+<!doctype html><html><body><pre id="out">running</pre>
+<script src="../src/shaders.js"></script>
+<script>
+const VP = `#version 300 es
+#define attribute in
+#define varying out
+#define texture2D texture
+precision highp float; precision highp int; precision highp sampler2D;
+uniform mat4 modelMatrix; uniform mat4 modelViewMatrix; uniform mat4 projectionMatrix; uniform mat4 viewMatrix; uniform mat3 normalMatrix; uniform vec3 cameraPosition; uniform bool isOrthographic;
+attribute vec3 position; attribute vec3 normal; attribute vec2 uv;
+`;
+const FP = `#version 300 es
+#define varying in
+layout(location = 0) out highp vec4 pc_fragColor;
+#define gl_FragColor pc_fragColor
+#define texture2D texture
+precision highp float; precision highp int; precision highp sampler2D;
+uniform mat4 viewMatrix; uniform vec3 cameraPosition; uniform bool isOrthographic;
+`;
+const pairs = [['quadVert','brightFrag'],['quadVert','blurFrag'],['quadVert','compositeFrag'],['skyVert','skyFrag'],['gasVert','gasFrag'],['beamVert','beamFrag'],['bokehVert','bokehFrag']];
+const gl = document.createElement('canvas').getContext('webgl2');
+const out = [];
+if (!gl) out.push('NO WEBGL2');
+else {
+  out.push('renderer: ' + gl.getParameter(gl.RENDERER));
+  for (const [v,f] of pairs) {
+    const mk = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+    const vs = mk(gl.VERTEX_SHADER, VP + SH[v]), fs = mk(gl.FRAGMENT_SHADER, FP + SH[f]);
+    const p = gl.createProgram(); gl.attachShader(p, vs); gl.attachShader(p, fs); gl.linkProgram(p);
+    const ok = gl.getProgramParameter(p, gl.LINK_STATUS);
+    out.push(`${v}+${f}: ${ok ? 'OK' : 'FAIL'} ${gl.getShaderInfoLog(vs)||''} ${gl.getShaderInfoLog(fs)||''} ${ok?'':gl.getProgramInfoLog(p)}`);
+  }
+}
+document.getElementById('out').textContent = out.join('\n');
+window.GLSL_RESULT = out.join('\n');
+</script></body></html>
